@@ -1,161 +1,193 @@
-# 📚 DOCUMENTAZIONE PROGETTO FSL - E-COMMERCE
+# 📖 DOCUMENTAZIONE COMPLETA - PROGETTO FSL (Xiao Shop)
 
-## 📋 SOMMARIO ESECUTIVO
-
-**Progetto:** FSL - Piattaforma E-Commerce  
-**Data Analisi:** 17 Aprile 2026  
-**Autore Sviluppatore:** Xiao  
-**Stack Tecnologico:**
-- **Backend:** Symfony 7.4.x con Doctrine ORM
-- **Frontend:** TypeScript + Vite
-- **Database:** Configurato per PostgreSQL (via `.env`)
-- **API:** RESTful JSON
-
----
-
-## 🏗️ ARCHITETTURA GENERALE
-
-### Struttura delle Cartelle
-
-```
-Progetto FSL/
-├── mio-backend/          (Backend Symfony)
-│   ├── src/              (Logica applicativa)
-│   ├── config/           (Configurazione)
-│   ├── data/             (File CSV per import)
-│   ├── migrations/       (Migrazioni database)
-│   ├── public/           (Entry point)
-│   └── vendor/           (Dipendenze)
-│
-└── mio-frontend/         (Frontend TypeScript)
-    ├── src/              (Codice sorgente)
-    ├── index.html        (HTML principale)
-    └── package.json      (Config npm)
-```
+## 📋 Indice
+1. [Panoramica Generale](#panoramica-generale)
+2. [Architettura e Stack Tecnologico](#architettura)
+3. [Backend Symfony](#backend-symfony)
+4. [Frontend TypeScript](#frontend-typescript)
+5. [Funzionalità Chiave](#funzionalità-chiave)
+6. [Comandi di Importazione Dati](#comandi-importazione)
+7. [API Endpoints](#api-endpoints)
+8. [Guida per Sviluppatori](#guida-sviluppatori)
 
 ---
 
-## 🗄️ ENTITÀ DEL DATABASE
+## 🎯 Panoramica Generale {#panoramica-generale}
 
-### 1. Entità `Category` (Categoria)
+**Progetto FSL** è un'applicazione di e-commerce moderna e completa che combina:
 
-**File:** [mio-backend/src/Entity/Category.php](mio-backend/src/Entity/Category.php)
+- **Backend robusto** basato su Symfony 7 con Doctrine ORM
+- **Frontend interattivo** costruito con TypeScript e Vite
+- **Sistema di carrello** con gestione dell'inventario in tempo reale
+- **Dashboard Admin** per la gestione prodotti e magazzino
+- **Importazione dati automatica** da file CSV
 
-**Descrizione:** Rappresenta le categorie di prodotti nel negozio.
+La piattaforma offre un'esperienza di shopping completa: navigazione prodotti, ricerca per categoria, gestione carrello, e checkout con aggiornamento automatico delle quantità disponibili.
 
-**Proprietà:**
-| Proprietà | Tipo | Descrizione |
-|-----------|------|-------------|
-| `id` | int (Primary Key) | Identificatore unico autogenerato |
-| `name` | string(255) | Nome della categoria (obbligatorio) |
-| `products` | Collection\<Product\> | Relazione uno-a-molti con i prodotti |
+---
+
+## 🏗️ Architettura e Stack Tecnologico {#architettura}
+
+### Backend
+```
+Framework: Symfony 7
+ORM: Doctrine
+Database: Database relazionale (configurato in doctrine.yaml)
+Server: PHP 8.0+
+Librerie CORS: Nelmio CORS Bundle
+```
+
+### Frontend
+```
+Linguaggio: TypeScript 6.0.2
+Build Tool: Vite 8.0.4
+CSS: Vanilla CSS + Google Fonts (Poppins)
+Architettura: Single Page Application (SPA) con routing hash
+```
+
+### Struttura Directory
+```
+mio-backend/
+├── src/
+│   ├── Entity/          # Modelli dati (Product, Category)
+│   ├── Controller/      # API REST endpoints
+│   ├── Repository/      # Query database
+│   ├── Command/         # Comandi CLI
+│   └── Kernel.php       # Kernel Symfony
+├── config/              # Configurazioni
+├── data/                # CSV per importazione
+├── migrations/          # Migrazioni database
+└── public/index.php     # Entry point
+
+mio-frontend/
+├── src/
+│   ├── main.ts          # Logica applicazione principale
+│   ├── counter.ts       # Componente contatore
+│   ├── style.css        # Stilizzazione
+│   └── assets/          # Risorse statiche
+├── index.html           # Template HTML
+└── package.json         # Dipendenze npm
+```
+
+---
+
+## 🔧 Backend Symfony {#backend-symfony}
+
+### 📦 Entità (Entity)
+
+#### **Classe Product**
+```php
+App\Entity\Product
+```
+Rappresenta un prodotto nel catalogo.
+
+**Attributi:**
+- `id` (int, Primary Key): Identificatore univoco
+- `name` (string, 255 char max): Nome del prodotto
+- `price` (float): Prezzo in euro
+- `quantity` (int): Quantità disponibile in magazzino
+- `category` (Category, Many-to-One): Riferimento alla categoria
+
+**Metodi principali:**
+- `getId()`: Ritorna l'ID del prodotto
+- `setName(string)` / `getName()`: Gestisce il nome
+- `setPrice(float)` / `getPrice()`: Gestisce il prezzo
+- `setQuantity(int)` / `getQuantity()`: Gestisce la quantità
+- `setCategory(Category)` / `getCategory()`: Gestisce la categoria
 
 **Relazioni:**
-- **OneToMany** → Prodotti: Una categoria contiene molti prodotti
-
-**Metodi Principali:**
-- `getId()`: Restituisce l'ID
-- `getName()` / `setName(string)`: Gestisce il nome
-- `getProducts()`: Restituisce la collezione di prodotti
-- `addProduct(Product)` / `removeProduct(Product)`: Gestisce prodotti associati
+- Molti prodotti appartengono a una categoria (Many-to-One)
+- Cascade: [`persist`] - le categorie create durante il salvataggio persistono
 
 ---
 
-### 2. Entità `Product` (Prodotto)
+#### **Classe Category**
+```php
+App\Entity\Category
+```
+Rappresenta una categoria di prodotti.
 
-**File:** [mio-backend/src/Entity/Product.php](mio-backend/src/Entity/Product.php)
+**Attributi:**
+- `id` (int, Primary Key): Identificatore univoco
+- `name` (string, 255 char max): Nome della categoria
+- `products` (Collection): Elenco dei prodotti in questa categoria
 
-**Descrizione:** Rappresenta i prodotti venduti nel negozio con relativi dettagli.
-
-**Proprietà:**
-| Proprietà | Tipo | Descrizione |
-|-----------|------|-------------|
-| `id` | int (Primary Key) | Identificatore unico autogenerato |
-| `name` | string(255) | Nome del prodotto (obbligatorio) |
-| `price` | float | Prezzo in euro (obbligatorio, > 0) |
-| `quantity` | int | Quantità disponibile in magazzino (obbligatorio, ≥ 0) |
-| `category` | Category (FK) | Categoria associata (ManyToOne) |
+**Metodi principali:**
+- `getId()`: Ritorna l'ID
+- `setName(string)` / `getName()`: Gestisce il nome
+- `getProducts()`: Ritorna la collezione di prodotti
+- `addProduct(Product)`: Aggiunge un prodotto
+- `removeProduct(Product)`: Rimuove un prodotto
 
 **Relazioni:**
-- **ManyToOne** → Categoria: Molti prodotti appartengono a una categoria
-
-**Metodi Principali:**
-- `getId()`: Restituisce l'ID
-- `getName()` / `setName(string)`: Gestisce il nome
-- `getPrice()` / `setPrice(float)`: Gestisce il prezzo
-- `getQuantity()` / `setQuantity(int)`: Gestisce la quantità
-- `getCategory()` / `setCategory(Category)`: Gestisce la categoria
+- Una categoria ha molti prodotti (One-to-Many)
+- Cascade: [`persist`] - i prodotti eliminati rimangono (soft delete non implementato)
 
 ---
 
-## 🔌 API REST
+### 🎮 Controller (API REST)
 
-Tutte le API sono prefissate con `/api` e restituiscono JSON.
+#### **ProductController**
+```php
+App\Controller\ProductController
+```
+Gestisce tutte le operazioni sui prodotti tramite API REST.
 
-### 🛒 ENDPOINT PRODOTTI
+**Routes:**
+| Metodo | Path | Nome | Descrizione |
+|--------|------|------|-------------|
+| POST | `/api/products` | product_create | Crea un nuovo prodotto |
+| GET | `/api/products` | product_list | Elenca i prodotti (paginato) |
+| GET | `/api/products/{id}` | product_show | Dettagli di un prodotto |
+| PUT/PATCH | `/api/products/{id}` | product_update | Aggiorna un prodotto |
+| DELETE | `/api/products/{id}` | product_delete | Elimina un prodotto |
 
-**Base URL:** `http://127.0.0.1:8000/api`
+**Validazioni implementate:**
+- ✅ Controllo campi obbligatori (name, price, quantity, category)
+- ✅ Validazione prezzo > 0
+- ✅ Validazione quantità >= 0
+- ✅ Verifica esistenza categoria nel database
+- ✅ Controllo quantità massima disponibile
 
-#### ➕ POST /products - Crea Prodotto
+**Endpoint dettagliato: `POST /api/products`**
 
-**File Controller:** [mio-backend/src/Controller/ProductController.php](mio-backend/src/Controller/ProductController.php#L16)
-
-**Descrizione:** Crea un nuovo prodotto nel database.
-
-**Body (JSON):**
+Request:
 ```json
 {
-  "name": "Laptop Pro 16",
-  "price": 1250.00,
+  "name": "Laptop Gaming ASUS",
+  "price": 1299.99,
   "quantity": 5,
   "category": "Informatica"
 }
 ```
 
-**Validazioni:**
-- `name`: obbligatorio, non vuoto
-- `price`: obbligatorio, numero > 0
-- `quantity`: obbligatorio, numero ≥ 0 (nota: usa `!isset()` per permettere 0)
-- `category`: obbligatorio, deve esistere nel database
+Response (201):
+```json
+{
+  "message": "Prodotto creato e relazionato con successo!",
+  "id": 42
+}
+```
 
-**Risposte:**
-- **201 Created:** Prodotto creato con successo
-  ```json
-  {
-    "message": "Prodotto creato e relazionato con successo!",
-    "id": 42
-  }
-  ```
-- **400 Bad Request:** Dati mancanti o invalidi
-  ```json
-  {
-    "message": "Il prezzo deve essere un numero maggiore di zero!"
-  }
-  ```
-- **404 Not Found:** Categoria non esiste
+**Endpoint dettagliato: `GET /api/products?page=1&limit=100`**
 
----
-
-#### 📖 GET /products - Lista Prodotti
-
-**Descrizione:** Recupera l'elenco paginato di tutti i prodotti.
-
-**Query Parameters:**
-| Parametro | Tipo | Default | Descrizione |
-|-----------|------|---------|-------------|
-| `page` | int | 1 | Numero pagina (1-indexed) |
-| `limit` | int | 100 | Prodotti per pagina |
-
-**Risposta (200 OK):**
+Response (200):
 ```json
 {
   "items": [
     {
       "id": 1,
-      "name": "Laptop Pro 16",
-      "price": 1250.00,
-      "quantity": 5,
-      "category": "Informatica"
+      "name": "Mouse Wireless",
+      "price": 29.99,
+      "quantity": 50,
+      "category": "Periferiche"
+    },
+    {
+      "id": 2,
+      "name": "Keyboard RGB",
+      "price": 79.99,
+      "quantity": 30,
+      "category": "Periferiche"
     }
   ],
   "pagination": {
@@ -168,45 +200,644 @@ Tutte le API sono prefissate con `/api` e restituiscono JSON.
 
 ---
 
-#### 🔍 GET /products/{id} - Dettagli Prodotto
-
-**Descrizione:** Recupera i dettagli di un singolo prodotto.
-
-**Response (200 OK):**
-```json
-{
-  "id": 1,
-  "name": "Laptop Pro 16",
-  "price": 1250.00,
-  "quantity": 5,
-  "category": "Informatica"
-}
+#### **CategoryController**
+```php
+App\Controller\CategoryController
 ```
+Gestisce tutte le operazioni sulle categorie.
 
-**Response (404 Not Found):**
+**Routes:**
+| Metodo | Path | Nome | Descrizione |
+|--------|------|------|-------------|
+| POST | `/api/categories` | category_create | Crea una nuova categoria |
+| GET | `/api/categories` | category_list | Elenca le categorie (paginato) |
+| PUT/PATCH | `/api/categories/{id}` | category_update | Aggiorna una categoria |
+| DELETE | `/api/categories/{id}` | category_delete | Elimina una categoria |
+
+**Endpoint dettagliato: `GET /api/categories?page=1&limit=5`**
+
+Response (200):
 ```json
 {
-  "message": "Prodotto non trovato"
+  "data": [
+    {
+      "id": 1,
+      "name": "Informatica"
+    },
+    {
+      "id": 2,
+      "name": "Periferiche"
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "items_per_page": 5,
+    "total_items": 12,
+    "total_pages": 3
+  }
 }
 ```
 
 ---
 
-#### ✏️ PUT/PATCH /products/{id} - Aggiorna Prodotto
+### 📚 Repository
 
-**Descrizione:** Modifica un prodotto esistente.
+#### **ProductRepository**
+```php
+App\Repository\ProductRepository
+```
+Gestisce le query sul database per i prodotti. Attualmente contiene solo il metodo base ereditato da `ServiceEntityRepository`. È pronto per estensioni con query personalizzate.
 
-**Body (JSON) - Campi Opzionali:**
-```json
-{
-  "name": "Laptop Pro 16 Ultra",
-  "price": 1499.00,
-  "quantity": 3,
-  "category": "Informatica"
+**Utilizzo:**
+```php
+$repository = $entityManager->getRepository(Product::class);
+$products = $repository->findBy([], null, 10, 0); // Pagina 1, 10 elementi
+```
+
+---
+
+#### **CategoryRepository**
+```php
+App\Repository\CategoryRepository
+```
+Gestisce le query sul database per le categorie. Classe base estendibile per query personalizzate.
+
+**Utilizzo:**
+```php
+$category = $entityManager->getRepository(Category::class)
+    ->findOneBy(['name' => 'Informatica']);
+```
+
+---
+
+### 💻 Comandi Console {#comandi-importazione}
+
+#### **ImportCategoriesCommand**
+```bash
+php bin/console app:import-categories
+```
+
+**Funzionalità:**
+- Legge il file CSV da `data/categorie.csv`
+- Crea categorie nel database
+- Salta la prima riga (intestazione)
+
+**Formato CSV atteso:**
+```csv
+name
+Informatica
+Periferiche
+Elettrodomestici
+Arredamento
+```
+
+**Codice chiave:**
+```php
+$csvPath = __DIR__.'/../../data/categorie.csv';
+while (($row = fgetcsv($file, 1000, ',')) !== false) {
+    if ($isFirstRow) {
+        $isFirstRow = false;
+        continue;
+    }
+    $category = new Category();
+    $category->setName($row[0]);
+    $this->entityManager->persist($category);
+}
+$this->entityManager->flush();
+```
+
+---
+
+#### **ImportProductsCommand**
+```bash
+php bin/console app:import-products
+```
+
+**Funzionalità:**
+- Legge il file CSV da `data/prodotti.csv`
+- Crea prodotti e categorie in automatico
+- Utilizza cache temporanea per evitare query duplicate
+- Applica cascade persist per categorie nuove
+
+**Formato CSV atteso:**
+```csv
+nome,prezzo,categoria
+Mouse Wireless,29.99,Periferiche
+Keyboard RGB,79.99,Periferiche
+Monitor 4K,399.99,Informatica
+```
+
+**Logica di gestione categorie:**
+1. Controlla se la categoria è in cache (memoria temporanea dello script)
+2. Se no, la cerca nel database
+3. Se non esiste nel database, la crea nuova
+4. Salva la categoria in cache per evitare query duplicate
+5. Associa il prodotto alla categoria (vecchia o nuova)
+
+**Vantaggio:** Un solo `flush()` alla fine per salvare tutto in un'unica transazione!
+
+---
+
+## 🎨 Frontend TypeScript {#frontend-typescript}
+
+### 📱 Interfacce TypeScript
+
+#### **Product Interface**
+```typescript
+interface Product {
+  id: number;
+  name: string;
+  price: number;
+  category: string | null;
+  quantity: number;
 }
 ```
 
-**Response (200 OK):**
+#### **CartItem Interface**
+```typescript
+interface CartItem extends Product {
+  cartQuantity: number; // Quantità nel carrello (diversa da quantity che è il magazzino)
+}
+```
+
+---
+
+### 🎯 Stato Globale
+
+```typescript
+let cart: CartItem[] = [];          // Carrello dell'utente
+let allProducts: Product[] = [];    // Elenco completo prodotti
+let currentCategory: string = 'Tutte'; // Categoria selezionata
+let editingProductId: number | null = null; // Prodotto in edit
+let adminProducts: Product[] = [];  // Prodotti per l'admin
+```
+
+---
+
+### 🏠 Sezioni Principali (Routing)
+
+#### **1. Home (`#home`)**
+Pagina iniziale con hero section.
+
+**Contenuto:**
+- Titolo: "Il Futuro del Market, A Casa Tua"
+- Sottotitolo con descrizione
+- Pulsante "Esplora il Catalogo" che porta a `#prodotti`
+
+**Rendering:**
+```typescript
+const renderHome = () => {
+  return `
+    <div class="hero-section">
+      <h1 class="hero-title">Il Futuro del Market, <br><span class="highlight">A Casa Tua.</span></h1>
+      <p class="hero-subtitle">Esplora la nostra selezione...</p>
+      <a href="#prodotti" class="btn-primary">Esplora il Catalogo</a>
+    </div>
+  `;
+};
+```
+
+---
+
+#### **2. Catalogo Prodotti (`#prodotti`)**
+
+**Funzionalità:**
+✅ Elenco prodotti con grid responsive
+✅ Filtro per categoria
+✅ Ricerca real-time per nome
+✅ Mostra disponibilità in magazzino
+✅ Pulsante "Aggiungi al Carrello" (disabilitato se esaurito)
+
+**Logica di filtro:**
+```typescript
+const applyFilters = () => {
+  const searchBox = document.getElementById('search-box').value.toLowerCase();
+  const filteredProducts = allProducts.filter((p) => {
+    const matchesSearch = p.name.toLowerCase().includes(searchBox);
+    const matchesCategory = currentCategory === 'Tutte' || p.category === currentCategory;
+    return matchesSearch && matchesCategory;
+  });
+  renderProductGrid(filteredProducts);
+};
+```
+
+**Visualizzazione prodotto:**
+```
+┌─────────────────────────────┐
+│  PERIFERICHE (categoria)    │
+├─────────────────────────────┤
+│  Mouse Wireless             │
+│  € 29.99                    │
+│  Disponibili: 50            │
+│  [🛒 Aggiungi]              │
+└─────────────────────────────┘
+```
+
+Se esaurito:
+```
+│  [Esaurito] (disabilitato)  │
+```
+
+---
+
+#### **3. Carrello (`#carrello`)**
+
+**Funzionalità:**
+✅ Tabella con dettagli articoli
+✅ Calcolo automatico del totale
+✅ Pulsante elimina per ogni articolo
+✅ Checkout con aggiornamento inventario
+✅ Validazione disponibilità
+
+**Struttura tabella:**
+| Prodotto | Quantità | Prezzo Unitario | Subtotale | Azioni |
+|----------|----------|-----------------|-----------|--------|
+| Mouse Wireless | 2 | € 29.99 | € 59.98 | 🗑️ |
+| Keyboard RGB | 1 | € 79.99 | € 79.99 | 🗑️ |
+
+**Logica aggiunta al carrello:**
+```typescript
+const addToCart = (product: Product) => {
+  const existingItem = cart.find(item => item.id === product.id);
+  
+  if (existingItem) {
+    if (existingItem.cartQuantity < product.quantity) {
+      existingItem.cartQuantity++;
+    } else {
+      alert(`Impossibile aggiungere! Abbiamo solo ${product.quantity} pezzi`);
+    }
+  } else {
+    cart.push({ ...product, cartQuantity: 1 });
+  }
+  updateCartBadge();
+};
+```
+
+**Logica checkout:**
+```typescript
+const handleCheckout = async () => {
+  for (const item of cart) {
+    const newQuantity = item.quantity - item.cartQuantity;
+    await fetch(`http://127.0.0.1:8000/api/products/${item.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quantity: newQuantity })
+    });
+  }
+  cart = [];
+  alert("🎉 Acquisto completato con successo!");
+  window.location.hash = '#prodotti';
+};
+```
+
+---
+
+#### **4. Dashboard Admin (`#admin`)**
+
+**Accesso:** Digitare manualmente `#admin` nella URL
+
+**Funzionalità:**
+✅ Form per aggiungere/modificare prodotti
+✅ Tabella con tutti i prodotti del magazzino
+✅ Ricerca nel magazzino
+✅ Pulsanti edit (✏️) e delete (🗑️)
+✅ Validazione completa lato frontend
+
+**Form Admin:**
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ✨ Aggiungi Nuovo Prodotto
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Nome Prodotto: [_______________]
+Prezzo (€): [__________]
+Quantità: [__________]
+Categoria: [_______________]
+         [Salva] [Annulla]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+**Quando si clicca "edit" su un prodotto:**
+- Form cambia titolo a "✏️ Modifica Prodotto #ID"
+- Campi si compilano con i dati attuali
+- Button "Annulla" diventa visibile
+- Le modifiche usano PUT invece di POST
+
+**API calls nel form:**
+```typescript
+// CREATE
+const url = 'http://127.0.0.1:8000/api/products';
+const method = 'POST';
+
+// UPDATE
+const url = `http://127.0.0.1:8000/api/products/${editingProductId}`;
+const method = 'PUT';
+```
+
+---
+
+### 🎨 Componenti UI Shared
+
+#### **Navbar**
+```
+XiaoMarket | Home | Catalogo | Carrello [3]
+```
+- Logo con effetto gradient
+- Link alle principali sezioni
+- Badge dinamico con numero articoli nel carrello
+- Sticky (rimane in alto durante scroll)
+
+```typescript
+const renderLayout = (contentHtml: string) => {
+  const totalItems = cart.reduce((sum, item) => sum + item.cartQuantity, 0);
+  return `
+    <nav class="navbar">
+      <div class="logo">XiaoMarket</div>
+      <ul class="nav-links">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#prodotti">Catalogo</a></li>
+        <li><a href="#carrello">Carrello <span class="cart-badge">${totalItems}</span></a></li>
+      </ul>
+    </nav>
+    <div id="page-content">${contentHtml}</div>
+  `;
+};
+```
+
+---
+
+#### **Bottoni**
+
+**Primary Button** (Blu gradient con hover effect)
+```html
+<button class="btn-primary">Completa Acquisto</button>
+```
+- Background: gradient blu-viola
+- Hover: trasla verso l'alto (-3px), glow più intenso
+- Disabled: opacità ridotta
+
+**Secondary Button** (Trasparente)
+```html
+<button class="btn-secondary">Annulla</button>
+```
+- Background: trasparente con bordo
+- Hover: background leggero
+
+**Icon Button** (Per azioni rapide)
+```html
+<button class="btn-icon edit-btn">✏️</button>
+<button class="btn-icon delete-btn">🗑️</button>
+```
+
+---
+
+### 🎨 Design e Styling
+
+#### **Tema Colore**
+```css
+:root {
+  --bg-color: #0f172a;        /* Blu scuro background */
+  --card-bg: #1e293b;         /* Card background */
+  --text-main: #f8fafc;       /* Testo principale bianco */
+  --text-muted: #94a3b8;      /* Testo secondario grigio */
+  --primary: #3b82f6;         /* Blu */
+  --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #a855f7 100%);
+}
+```
+
+#### **Font**
+- Family: Poppins (da Google Fonts)
+- Weights: 300, 400, 600, 700, 800
+
+#### **Animazioni**
+```css
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+```
+Applicata a tutti i container principali
+
+#### **Grid Responsive**
+```css
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 2rem;
+}
+```
+- Da 1 colonna su mobile
+- 2-3 colonne su tablet
+- 3-4 colonne su desktop
+
+---
+
+### 📨 Router (Sistema di Navigazione)
+
+```typescript
+const router = () => {
+  const hash = window.location.hash || '#home';
+  
+  if (hash === '#home') {
+    // Renderizza home
+  }
+  else if (hash === '#prodotti') {
+    // Renderizza catalogo
+  }
+  else if (hash === '#carrello') {
+    // Renderizza carrello con setupCartLogic()
+  }
+  else if (hash === '#admin') {
+    // Renderizza admin con setupAdminLogic()
+  }
+  else {
+    // 404
+  }
+};
+
+window.addEventListener('hashchange', router);
+window.addEventListener('load', router);
+```
+
+**URL di navigazione:**
+- `http://localhost:5173/#home` → Home
+- `http://localhost:5173/#prodotti` → Catalogo
+- `http://localhost:5173/#carrello` → Carrello
+- `http://localhost:5173/#admin` → Admin Dashboard
+
+---
+
+## 🚀 Funzionalità Chiave {#funzionalità-chiave}
+
+### 1️⃣ **Sistema di Carrello Dinamico**
+
+**Caratteristiche:**
+- Aggiunta/rimozione prodotti
+- Conteggio automatico quantità
+- Validazione contro il magazzino
+- Badge navbar in tempo reale
+- Persistenza durante la sessione (RAM)
+- Calcolo totale automatico
+
+**Differenza fondamentale:**
+```typescript
+// product.quantity = quantità disponibile in magazzino
+// item.cartQuantity = quantità selezionata nel carrello
+
+const subtotal = item.price * item.cartQuantity;
+```
+
+---
+
+### 2️⃣ **Checkout e Aggiornamento Inventario**
+
+**Flusso:**
+1. Utente clicca "Completa Acquisto"
+2. Per ogni articolo nel carrello, calcola la nuova quantità nel magazzino:
+   ```
+   newQuantity = item.quantity - item.cartQuantity
+   ```
+3. Invia PUT request al backend per aggiornare il database
+4. Svuota il carrello
+5. Reindirizza a `#prodotti`
+
+**Sicurezza:**
+- ✅ Validazione lato server (ProductController.php)
+- ✅ Impossibile aggiungere al carrello più di quanto disponibile
+- ✅ Se la quantità diventa 0, il pulsante diventa "Esaurito"
+
+---
+
+### 3️⃣ **Filtri e Ricerca**
+
+**Ricerca full-text:**
+```typescript
+const matchesSearch = nomeProdotto.includes(textTyped);
+```
+
+**Filtro categorie:**
+```typescript
+const matchesCategory = currentCategory === 'Tutte' || 
+                        categoriaProdotto === currentCategory;
+```
+
+**Applicazione combinata:**
+```
+if (matchesSearch AND matchesCategory) {
+  mostra il prodotto
+}
+```
+
+---
+
+### 4️⃣ **Dashboard Admin Completo**
+
+**CRUD Operations:**
+- ✅ **C**reate: Form POST
+- ✅ **R**ead: Tabella con ricerca
+- ✅ **U**pdate: Click edit, modifica, PUT
+- ✅ **D**elete: Conferma, DELETE
+
+**Validazioni frontend:**
+- Nome obbligatorio
+- Prezzo > 0
+- Quantità >= 0
+- Categoria selezionata
+
+**Feedback utente:**
+- Toast "Salvataggio in corso..."
+- ✅ "Fatto!" se successo
+- ❌ "Errore: [messaggio]" se fallisce
+
+---
+
+## 📊 API Endpoints Completi {#api-endpoints}
+
+### Prodotti
+
+#### **1. Creare Prodotto**
+```
+POST /api/products
+Content-Type: application/json
+
+{
+  "name": "Monitor 4K",
+  "price": 399.99,
+  "quantity": 15,
+  "category": "Informatica"
+}
+```
+✅ Risposta (201):
+```json
+{
+  "message": "Prodotto creato e relazionato con successo!",
+  "id": 42
+}
+```
+❌ Errori:
+- 400: Dati mancanti
+- 400: Prezzo <= 0
+- 400: Quantità < 0
+- 404: Categoria non esiste
+
+---
+
+#### **2. Elencare Prodotti**
+```
+GET /api/products?page=1&limit=100
+```
+✅ Risposta (200):
+```json
+{
+  "items": [
+    {
+      "id": 1,
+      "name": "Mouse Wireless",
+      "price": 29.99,
+      "quantity": 50,
+      "category": "Periferiche"
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "total_pages": 3,
+    "total_items": 250
+  }
+}
+```
+
+---
+
+#### **3. Dettagli Prodotto**
+```
+GET /api/products/1
+```
+✅ Risposta (200):
+```json
+{
+  "id": 1,
+  "name": "Mouse Wireless",
+  "price": 29.99,
+  "quantity": 50,
+  "category": "Periferiche"
+}
+```
+❌ 404: Prodotto non trovato
+
+---
+
+#### **4. Aggiornare Prodotto**
+```
+PUT /api/products/1
+Content-Type: application/json
+
+{
+  "name": "Mouse Wireless Pro",
+  "price": 39.99,
+  "quantity": 45,
+  "category": "Periferiche"
+}
+```
+✅ Risposta (200):
 ```json
 {
   "message": "Prodotto aggiornato con successo!"
@@ -215,11 +846,11 @@ Tutte le API sono prefissate con `/api` e restituiscono JSON.
 
 ---
 
-#### 🗑️ DELETE /products/{id} - Elimina Prodotto
-
-**Descrizione:** Elimina un prodotto dal database.
-
-**Response (200 OK):**
+#### **5. Eliminare Prodotto**
+```
+DELETE /api/products/1
+```
+✅ Risposta (200):
 ```json
 {
   "message": "Prodotto eliminato!"
@@ -228,77 +859,65 @@ Tutte le API sono prefissate con `/api` e restituiscono JSON.
 
 ---
 
-### 🏷️ ENDPOINT CATEGORIE
+### Categorie
 
-#### ➕ POST /categories - Crea Categoria
+#### **1. Creare Categoria**
+```
+POST /api/categories
+Content-Type: application/json
 
-**File Controller:** [mio-backend/src/Controller/CategoryController.php](mio-backend/src/Controller/CategoryController.php#L16)
-
-**Body (JSON):**
-```json
 {
   "name": "Informatica"
 }
 ```
-
-**Response (201 Created):**
+✅ Risposta (201):
 ```json
 {
   "message": "Categoria creata con successo!",
-  "id": 7
+  "id": 5
 }
 ```
 
 ---
 
-#### 📖 GET /categories - Lista Categorie
-
-**Query Parameters:**
-| Parametro | Tipo | Default |
-|-----------|------|---------|
-| `page` | int | 1 |
-| `limit` | int | 5 |
-
-**Response (200 OK):**
+#### **2. Elencare Categorie**
+```
+GET /api/categories?page=1&limit=5
+```
+✅ Risposta (200):
 ```json
 {
   "data": [
-    {"id": 1, "name": "Alimentari"},
-    {"id": 2, "name": "Giocattoli"}
+    {
+      "id": 1,
+      "name": "Informatica"
+    },
+    {
+      "id": 2,
+      "name": "Periferiche"
+    }
   ],
   "meta": {
     "current_page": 1,
     "items_per_page": 5,
-    "total_items": 4,
-    "total_pages": 1
+    "total_items": 12,
+    "total_pages": 3
   }
 }
 ```
 
 ---
 
-#### 🔍 GET /categories/{id} - Dettagli Categoria
-
-**Response (200 OK):**
-```json
-{
-  "id": 1,
-  "name": "Informatica"
-}
+#### **3. Aggiornare Categoria**
 ```
+PUT /api/categories/1
+Content-Type: application/json
 
----
-
-#### ✏️ PUT/PATCH /categories/{id} - Aggiorna Categoria
-
-**Body (JSON):**
-```json
 {
   "name": "Informatica & Accessori"
 }
 ```
-
-**Response (200 OK):**
+✅ Risposta (200):
 ```json
 {
   "message": "Categoria aggiornata con successo!"
@@ -307,9 +926,11 @@ Tutte le API sono prefissate con `/api` e restituiscono JSON.
 
 ---
 
-#### 🗑️ DELETE /categories/{id} - Elimina Categoria
-
-**Response (200 OK):**
+#### **4. Eliminare Categoria**
+```
+DELETE /api/categories/1
+```
+✅ Risposta (200):
 ```json
 {
   "message": "Categoria eliminata!"
@@ -318,517 +939,148 @@ Tutte le API sono prefissate con `/api` e restituiscono JSON.
 
 ---
 
-## 🖥️ COMANDI CLI (CONSOLE)
+## 🛠️ Guida per Sviluppatori {#guida-sviluppatori}
 
-### 1. Importa Categorie da CSV
+### Setup Iniziale Backend
 
-**Comando:** `php bin/console app:import-categories`
-
-**File:** [mio-backend/src/Command/ImportCategoriesCommand.php](mio-backend/src/Command/ImportCategoriesCommand.php)
-
-**Descrizione:** Legge il file [data/categorie.csv](mio-backend/data/categorie.csv) e importa le categorie nel database.
-
-**File CSV Atteso:**
-```
-name
-Alimentari
-Giocattoli
-Sport
-Arredamento
-```
-
-**Processo:**
-1. Apre il file `data/categorie.csv`
-2. Salta la prima riga (intestazione)
-3. Crea una categoria per ogni riga
-4. Salva tutte le categorie in un'unica operazione con `flush()`
-
-**Output al Successo:**
-```
-✓ Fatto! Le categorie sono state importate dal file CSV.
-```
-
----
-
-### 2. Importa Prodotti da CSV
-
-**Comando:** `php bin/console app:import-products`
-
-**File:** [mio-backend/src/Command/ImportProductsCommand.php](mio-backend/src/Command/ImportProductsCommand.php)
-
-**Descrizione:** Legge il file [data/prodotti.csv](mio-backend/data/prodotti.csv), crea prodotti e gestisce le categorie in automatico.
-
-**File CSV Atteso:**
-```csv
-name,price,category
-Laptop Pro 16,1250.00,Informatica
-Smartphone Galaxy,799.00,Telefonia
-Monitor 4K 32 pollici,350.50,Informatica
-```
-
-**Processo Intelligente:**
-1. Legge ogni riga del CSV
-2. **Cache Intelligente:** Se ha già visto la categoria nel ciclo attuale, la riusa
-3. **Database Check:** Se non è in cache, la cerca nel database
-4. **Auto-Create:** Se non esiste, crea automaticamente una nuova categoria
-5. Crea il prodotto e lo associa alla categoria (vecchia o nuova)
-6. Salva tutto in un'unica operazione
-
-**Vantaggi del Sistema:**
-- Evita duplicati di categorie
-- Riduce query al database
-- Consente di aggiungere nuove categorie automaticamente
-
-**Output al Successo:**
-```
-✓ Importazione completata! I prodotti (e le nuove categorie) sono nel database.
-```
-
----
-
-## 🎨 FRONTEND
-
-### Architettura
-
-**File Principale:** [mio-frontend/src/main.ts](mio-frontend/src/main.ts)  
-**HTML:** [mio-frontend/index.html](mio-frontend/index.html)  
-**Stili:** [mio-frontend/src/style.css](mio-frontend/src/style.css)  
-**Build Tool:** Vite
-
-### Sezioni dell'Applicazione
-
-#### 1️⃣ **HOME** (`#home`)
-
-**Route:** `/#home`
-
-**Contenuto:**
-- Hero section con benvenuto "Il Futuro del Market, A Casa Tua."
-- Descrizione della piattaforma
-- Pulsanti per:
-  - "Esplora il Catalogo" → vai a `#prodotti`
-  - "Gestione Magazzino" → vai a `#admin`
-
-**Stile:** Design moderno dark premium con gradiente accent
-
----
-
-#### 2️⃣ **VETRINA PRODOTTI** (`#prodotti`)
-
-**Route:** `/#prodotti`
-
-**Funzionalità:**
-- **Caricamento Dinamico:** Fetch da `/api/products?limit=100`
-- **Filtro Categorie:** Pulsanti per filtrare per categoria
-  - "Tutte" selezionato di default
-  - Categorie uniche estratte dai dati
-- **Ricerca Testuale:** Campo `search-box` per cercare per nome
-- **Visualizzazione:**
-  - Griglia di card prodotto
-  - Mostra: Nome, Prezzo, Categoria, Quantità disponibile
-  - Se quantità = 0: mostra "Esaurito" in rosso
-  - Se quantità > 0: mostra "Disponibili: X" in verde
-- **Filtri Combinati:** Ricerca AND categoria (entrambi devono matchare)
-
-**Card Prodotto:**
-```
-┌─────────────────────────┐
-│ [Categoria]             │
-│ Nome Prodotto           │
-│ € 1.250,00              │
-│ Disponibili: 5          │
-└─────────────────────────┘
-```
-
----
-
-#### 3️⃣ **DASHBOARD MAGAZZINO (ADMIN)** (`#admin`)
-
-**Route:** `/#admin`
-
-**Componenti:**
-
-**A. Form Aggiungi/Modifica Prodotto**
-- Campo Nome Prodotto (text input)
-- Campo Prezzo (number, step 0.01)
-- Campo Quantità (number, min 0)
-- Campo Categoria (text input)
-- Pulsante "Salva nel Database"
-- Pulsante "Annulla Modifica" (nascosto, mostra solo se in edit)
-
-**Cambio Modalità:**
-- **Nuovo Prodotto:** Titolo "✨ Aggiungi Nuovo Prodotto", bottone "Salva"
-- **Modifica:** Titolo "✏️ Modifica Prodotto #X", bottone "Aggiorna Prodotto"
-
-**B. Tabella Prodotti Attuali**
-- Ricerca in tempo reale su nome e categoria
-- Colonne: N°, Nome, Prezzo, Quantità, Categoria, Azioni
-- **Indicatori Visivi Quantità:**
-  - Quantità = 0: rosso grassetto
-  - Quantità < 5: arancione
-  - Altrimenti: bianco normale
-- **Azioni:**
-  - ✏️ Modifica: Popola il form con i dati
-  - 🗑️ Elimina: Chiede conferma, poi DELETE
-
-**API Utilizzate:**
-- POST `/api/products` - Nuovo prodotto
-- PUT `/api/products/{id}` - Aggiorna
-- GET `/api/products?limit=100` - Carica tabella
-- DELETE `/api/products/{id}` - Elimina
-
----
-
-### Interfaccia di Programmazione (TypeScript)
-
-**Tipo Product:**
-```typescript
-interface Product {
-  id: number;
-  name: string;
-  price: number;
-  quantity: number;  // NUOVO CAMPO
-  category: string | null;
-}
-```
-
-**Funzioni Principali:**
-- `renderHome()` - Genera HTML della home
-- `renderAdmin()` - Genera UI dashboard
-- `setupAdminLogic()` - Attach event listeners form
-- `loadAdminTable()` - Carica elenco prodotti
-- `applyAdminFilter()` - Filtra tabella per ricerca
-- `renderAdminTable()` - Disegna tabella HTML
-- `renderProducts()` - Carica sezione vetrina
-- `applyFilters()` - Applica filtri categoria + ricerca
-- `renderProductGrid()` - Disegna griglia prodotti
-- `router()` - Sistema di routing client-side
-
-**Router Implementato:**
-```
-#home      → Home page
-#prodotti  → Vetrina prodotti
-#admin     → Dashboard admin
-```
-
----
-
-### Design & Styling
-
-**Tema:** Dark Premium
-- Background: `#0f172a` (blu scuro quasi nero)
-- Card BG: `#1e293b` (grigio-blu scuro)
-- Testo: `#f8fafc` (bianco freddo)
-- Mutato: `#94a3b8` (grigio-blu)
-- Accent: Gradiente viola-blu (da `#3b82f6` a `#a855f7`)
-
-**Effetti:**
-- Navbar con effetto vetro (backdrop blur)
-- Glow primario on hover (ombra viola)
-- Transizioni smooth 0.3s
-- Font: Poppins (Google Fonts)
-
-**Responsive:** Mobile-first con max-width 1200px
-
----
-
-## 🗄️ DATI INIZIALI
-
-### Categorie Disponibili
-
-[data/categorie.csv](mio-backend/data/categorie.csv):
-1. **Alimentari**
-2. **Giocattoli**
-3. **Sport**
-4. **Arredamento**
-
-### Prodotti di Esempio
-
-[data/prodotti.csv](mio-backend/data/prodotti.csv) contiene 19 prodotti distribuiti in categorie:
-- **Informatica:** Laptop, Monitor, SSD (3 prod.)
-- **Periferiche PC:** Mouse, Tastiera, Webcam (3 prod.)
-- **Audio:** Cuffie, Speaker, Microfono (3 prod.)
-- **Telefonia:** Smartphone, Smartwatch (2 prod.)
-- **Arredamento:** Sedia, Scrivania (2 prod.)
-- **Casa:** Lampada (1 prod.)
-- **Accessori:** Zaino, Power Bank (2 prod.)
-- **Sport:** Yoga, Manubri, Borraccia (3 prod.)
-
-**Prezzo Range:** €15,00 - €1.250,00
-
----
-
-## ⚙️ CONFIGURAZIONE
-
-### PHP & Framework
-
-**Versione PHP:** ≥ 8.2
-
-**[composer.json](mio-backend/composer.json) - Dipendenze Principali:**
-- `symfony/framework-bundle` 7.4.*
-- `symfony/console` 7.4.*
-- `doctrine/doctrine-bundle` ^2.18
-- `doctrine/doctrine-migrations-bundle` ^3.7
-- `doctrine/orm` ^3.6
-- `nelmio/cors-bundle` ^2.6 (CORS)
-
-### Bundle Symfony
-
-[config/bundles.php](mio-backend/config/bundles.php):
-- FrameworkBundle
-- DoctrineBundle
-- DoctrineMigrationsBundle
-- MakerBundle (dev)
-- NelmioCorsBundle
-
-### CORS
-
-[config/packages/nelmio_cors.yaml](mio-backend/config/packages/nelmio_cors.yaml):
-```yaml
-allow_origin: ['%env(CORS_ALLOW_ORIGIN)%']
-allow_methods: [GET, OPTIONS, POST, PUT, PATCH, DELETE]
-allow_headers: [Content-Type, Authorization]
-max_age: 3600
-```
-
-**Nota:** La variabile d'ambiente `CORS_ALLOW_ORIGIN` deve essere impostata nel `.env` per permettere richieste dal frontend (es. `http://localhost:5173`)
-
-### Database (Doctrine)
-
-[config/packages/doctrine.yaml](mio-backend/config/packages/doctrine.yaml):
-- URL: da variabile d'ambiente `DATABASE_URL`
-- Platform: PostgreSQL
-- Auto-mapping entità da `src/Entity`
-- Naming strategy: underscore_number_aware
-
-**Es. .env:**
-```
-DATABASE_URL="postgresql://user:password@localhost:5432/fsl_db"
-```
-
-### Framework
-
-[config/packages/framework.yaml](mio-backend/config/packages/framework.yaml):
-- Secret da `APP_SECRET`
-- Session attivata
-- Configurazione test e prod separata
-
----
-
-## 🗂️ REPOSITORY PATTERN
-
-### ProductRepository
-
-[src/Repository/ProductRepository.php](mio-backend/src/Repository/ProductRepository.php)
-
-Estende `ServiceEntityRepository<Product>`. Fornisce metodi query personalizzati (template commentato incluso per estensioni future).
-
-### CategoryRepository
-
-[src/Repository/CategoryRepository.php](mio-backend/src/Repository/CategoryRepository.php)
-
-Estende `ServiceEntityRepository<Category>`. Fornisce metodi query personalizzati (template commentato).
-
-**Utilizzo nei controller:**
-```php
-$entityManager->getRepository(Product::class)->findBy([], null, $limit, $offset);
-$entityManager->getRepository(Category::class)->findOneBy(['name' => $categoryName]);
-```
-
----
-
-## 📊 FLUSSO DI DATI
-
-### Creazione Prodotto
-
-```
-Frontend (Form Admin)
-    ↓
-POST /api/products (JSON)
-    ↓
-ProductController::create()
-    ├─ Valida dati
-    ├─ Verifica categoria esiste
-    └─ Crea Product entity
-    ↓
-Doctrine ORM
-    ├─ persist()
-    └─ flush()
-    ↓
-Database (PostgreSQL)
-    └─ INSERT INTO product
-```
-
-### Importazione da CSV
-
-```
-Terminale: php bin/console app:import-products
-    ↓
-ImportProductsCommand::execute()
-    ├─ Apre data/prodotti.csv
-    ├─ Legge riga per riga
-    ├─ Cache categoria (in memoria)
-    ├─ Cerca/crea categoria se necessaria
-    └─ Crea Product entity
-    ↓
-Doctrine ORM
-    ├─ persist() tutti i prodotti
-    └─ flush() (un'unica query batch)
-    ↓
-Database (PostgreSQL)
-    └─ INSERT multiple rows
-```
-
-### Visualizzazione Prodotti nel Frontend
-
-```
-Browser → /#prodotti
-    ↓
-router() route handler
-    ↓
-renderProducts()
-    ├─ fetch GET /api/products?limit=100
-    ├─ Recupera JSON items
-    ├─ Estrae categorie uniche
-    └─ Crea bottoni filtro
-    ↓
-renderProductGrid(products)
-    ├─ Filtra per categoria
-    ├─ Filtra per testo ricerca
-    └─ Crea card HTML
-    ↓
-DOM rendering
-```
-
----
-
-## 🔐 VALIDAZIONI
-
-### Backend (ProductController)
-
-| Campo | Validazione | Errore |
-|-------|------------|--------|
-| `name` | Non vuoto | 400 - "Dati mancanti" |
-| `price` | Numerico e > 0 | 400 - "Deve essere > 0" |
-| `quantity` | Numerico e ≥ 0 | 400 - "Deve essere ≥ 0" |
-| `category` | Deve esistere in DB | 404 - "Categoria non esiste" |
-
-**Nota Speciale:** La quantità usa `!isset()` per permettere il valore `0` (prodotto esaurito).
-
-### Frontend
-
-- Campi form con `required` HTML5
-- Type="number" per prezzo e quantità
-- Validazione risposta API (status codes)
-- Feedback visivo (messaggi di successo/errore)
-
----
-
-## 🚀 COME AVVIARE
-
-### Backend (Symfony)
-
+**1. Clonare il repository**
 ```bash
+git clone <repository-url>
 cd mio-backend
+```
 
-# 1. Installa dipendenze
+**2. Installare dipendenze**
+```bash
 composer install
+```
 
-# 2. Configura .env (database URL, CORS_ALLOW_ORIGIN)
-cp .env .env.local
-# Modifica DATABASE_URL e CORS_ALLOW_ORIGIN
+**3. Configurare il database**
+Editare `.env` per la connessione database:
+```
+DATABASE_URL="mysql://user:password@127.0.0.1:3306/fsl_db?serverVersion=8.0"
+```
 
-# 3. Crea database e migra
+**4. Creare il database**
+```bash
 php bin/console doctrine:database:create
+```
+
+**5. Eseguire migrazioni**
+```bash
 php bin/console doctrine:migrations:migrate
+```
 
-# 4. Importa categorie
+**6. Importare dati di esempio**
+```bash
 php bin/console app:import-categories
-
-# 5. Importa prodotti
 php bin/console app:import-products
+```
 
-# 6. Avvia server
+**7. Avviare il server**
+```bash
 symfony serve
-# oppure
+# o
 php -S 127.0.0.1:8000 -t public
 ```
 
-### Frontend (Vite)
+Server disponibile su: `http://127.0.0.1:8000`
 
+---
+
+### Setup Iniziale Frontend
+
+**1. Entrare nella directory**
 ```bash
 cd mio-frontend
-
-# 1. Installa dipendenze
-npm install
-
-# 2. Avvia dev server
-npm run dev
-
-# Il server sarà disponibile su http://localhost:5173
 ```
 
-**Configurazione CORS:** Assicurati che il `.env.local` del backend abbia:
+**2. Installare dipendenze**
+```bash
+npm install
+```
+
+**3. Avviare il server di sviluppo**
+```bash
+npm run dev
+```
+
+Server disponibile su: `http://localhost:5173`
+
+---
+
+### Configurazione CORS
+
+Per permettere al frontend di comunicare con il backend, assicurati che il file `.env` del backend contenga:
+
 ```
 CORS_ALLOW_ORIGIN=http://localhost:5173
 ```
 
 ---
 
-## 📝 CONSIDERAZIONI ARCHITETTURALI
+### Comandi Utili
 
-### Punti di Forza ✅
+#### Backend
+```bash
+# Creare una nuova entità
+php bin/console make:entity
 
-1. **Separazione Concerns:** Backend e frontend completamente disaccoppiati
-2. **API RESTful:** Endpoint chiari e standard
-3. **Validazione Robusta:** Sia lato server che client
-4. **Gestione Categorie Intelligente:** Import automatico dal CSV
-5. **Cache Locale in Script:** Riduce hit al database
-6. **UI Responsiva:** Design moderno e usabile
-7. **Paginazione:** API pronte per scalare
-8. **Entity Relationships:** Vincoli referenziali con cascade
+# Creare un nuovo controller
+php bin/console make:controller
 
-### Aree di Miglioramento 🔧
+# Creare un nuovo comando
+php bin/console make:command
 
-1. **Autenticazione:** Nessun sistema di login attualmente
-2. **Autorizzazione:** Chiunque può fare operazioni admin
-3. **Input Sanitization:** Solo validazione base, manca escape HTML frontend
-4. **Error Handling:** Errori 500 non personalizzati
-5. **Logging:** Nessun sistema di log strutturato
-6. **Test:** Nessun test unitario/integrazione
-7. **Caching:** Nessuno stato cache HTTP headers
-8. **Ottimizzazione Frontend:** Nessun lazy-loading immagini
-9. **Tipizzazione:** Frontend potrebbe beneficiare di more strict typing
+# Vedere tutte le routes
+php bin/console debug:router
+```
 
----
+#### Frontend
+```bash
+# Build per produzione
+npm run build
 
-## 📞 SUPPORTO E DOCUMENTAZIONE
-
-**Commenti nel Codice:** 
-Il codice è abbondantemente commentato con "Xiao:" marker per identificare modifiche e logica personalizzata.
-
-**Stack di Riferimento:**
-- [Symfony Docs](https://symfony.com/doc)
-- [Doctrine ORM](https://www.doctrine-project.org/)
-- [TypeScript](https://www.typescriptlang.org/)
-- [Vite](https://vitejs.dev/)
+# Preview build
+npm run preview
+```
 
 ---
 
-## 📦 FILE CHIAVE RIEPILOGO
+### Struttura Database
 
-| File | Descrizione |
-|------|-------------|
-| [mio-backend/src/Entity/Product.php](mio-backend/src/Entity/Product.php) | Entità prodotto con ORM |
-| [mio-backend/src/Entity/Category.php](mio-backend/src/Entity/Category.php) | Entità categoria con relazioni |
-| [mio-backend/src/Controller/ProductController.php](mio-backend/src/Controller/ProductController.php) | API CRUD prodotti |
-| [mio-backend/src/Controller/CategoryController.php](mio-backend/src/Controller/CategoryController.php) | API CRUD categorie |
-| [mio-backend/src/Command/ImportProductsCommand.php](mio-backend/src/Command/ImportProductsCommand.php) | Import prodotti da CSV |
-| [mio-backend/src/Command/ImportCategoriesCommand.php](mio-backend/src/Command/ImportCategoriesCommand.php) | Import categorie da CSV |
-| [mio-frontend/src/main.ts](mio-frontend/src/main.ts) | Logica app frontend |
-| [mio-frontend/index.html](mio-frontend/index.html) | HTML principale |
-| [mio-frontend/src/style.css](mio-frontend/src/style.css) | Stile tema dark |
-| [mio-backend/config/packages/nelmio_cors.yaml](mio-backend/config/packages/nelmio_cors.yaml) | Config CORS |
+Dopo l'esecuzione delle migrazioni, il database conterrà queste tabelle:
+
+- **`category`** - Categorie di prodotti
+  - `id` (PK, int)
+  - `name` (varchar(255))
+
+- **`product`** - Prodotti
+  - `id` (PK, int)
+  - `name` (varchar(255))
+  - `price` (float)
+  - `quantity` (int)
+  - `category_id` (FK → category.id)
 
 ---
 
-**Documentazione Completata - 21 Aprile 2026**
+### Estensioni Future
+
+#### Backend
+- **Autenticazione JWT** per admin
+- **Upload immagini** per prodotti
+- **Ordini e storico acquisti**
+- **API versioning**
+- **Rate limiting**
+- **Logging strutturato**
+
+#### Frontend
+- **State management** (Redux/Zustand)
+- **Componenti riutilizzabili** (React/Vue)
+- **PWA features** (offline, notifiche)
+- **Test unitari** (Jest)
+- **Type safety** migliorata
+
+---
+
+**Documentazione Completata - 22 Aprile 2026**  
+*Progetto FSL - Xiao Shop - Sistema E-Commerce Completo*
